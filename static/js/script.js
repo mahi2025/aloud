@@ -70,10 +70,33 @@ function formatPitch(rawValue) {
     return `${number >= 0 ? "+" : ""}${number}Hz`;
 }
 
+const speedChips = document.querySelectorAll(".speed-chip");
+const speedNormalLabel = document.getElementById("speedNormalLabel");
+const pitchNormalLabel = document.getElementById("pitchNormalLabel");
+
 function updateSliders() {
-    speedValue.textContent = formatSpeed(speedRange.value);
-    pitchValue.textContent = formatPitch(pitchRange.value);
+    const speedNum = Number(speedRange.value) || 0;
+    const pitchNum = Number(pitchRange.value) || 0;
+
+    speedValue.textContent = formatSpeed(speedNum);
+    pitchValue.textContent = formatPitch(pitchNum);
+
+    speedNormalLabel.classList.toggle("is-normal", speedNum === 0);
+    pitchNormalLabel.classList.toggle("is-normal", pitchNum === 0);
+
+    speedChips.forEach(chip => {
+        const isActive = Number(chip.dataset.speed) === speedNum;
+        chip.classList.toggle("active", isActive);
+        chip.setAttribute("aria-pressed", String(isActive));
+    });
 }
+
+speedChips.forEach(chip => {
+    chip.addEventListener("click", () => {
+        speedRange.value = chip.dataset.speed;
+        updateSliders();
+    });
+});
 
 speedRange.addEventListener("input", updateSliders);
 pitchRange.addEventListener("input", updateSliders);
@@ -115,6 +138,9 @@ navButtons.forEach(button => {
 // =====================================
 
 function updateVoice() {
+    if (!selectedVoiceLabel) {
+        return;
+    }
     const language = languageSelect.value;
     const gender = genderSelect.value;
     const selected = voices[language][gender];
@@ -165,7 +191,9 @@ function showStatus(message, type = "success") {
 // =====================================
 
 function showAudioPlayer(audioUrl, title, downloadName, autoplay = false) {
-    audioResultTitle.textContent = title;
+    if (audioResultTitle) {
+        audioResultTitle.textContent = title;
+    }
     audioPlayer.src = audioUrl;
 
     downloadBtn.href = audioUrl;
@@ -228,18 +256,15 @@ generateBtn.addEventListener("click", async () => {
 
         showAudioPlayer(
             data.audio_url,
-            "Your Generated Speech",
             "generated_speech.mp3",
             false
         );
-
-        showStatus(data.message || "Speech generated successfully!", "success");
         loadHistory();
     } catch (error) {
         showStatus(error.message, "error");
     } finally {
         generateBtn.disabled = false;
-        generateBtn.innerHTML = "✦ Generate Speech";
+        generateBtn.textContent = "Generate Speech";
     }
 });
 
@@ -247,6 +272,33 @@ generateBtn.addEventListener("click", async () => {
 // =====================================
 // RENDER & LOAD HISTORY
 // =====================================
+
+function buildHistoryPreview(rawText, maxChars = 56) {
+    const collapsed = String(rawText || "").replace(/\s+/g, " ").trim();
+    if (!collapsed) {
+        return { preview: "(Empty text)", truncated: false, words: 0 };
+    }
+
+    const words = collapsed.split(" ").length;
+
+    const phraseMatch = collapsed.match(/^(.+?)(?:[.!?።፧;\n]+(?:\s+|$)|$)/);
+    let preview = (phraseMatch ? phraseMatch[1] : collapsed).trim();
+    const remainder = phraseMatch ? collapsed.slice(phraseMatch[0].length).trim() : "";
+    let truncated = remainder.length > 0;
+
+    if (preview.length > maxChars) {
+        const sliced = preview.slice(0, maxChars);
+        const lastSpace = sliced.lastIndexOf(" ");
+        preview = (lastSpace > 20 ? sliced.slice(0, lastSpace) : sliced).trim();
+        truncated = true;
+    }
+
+    if (truncated) {
+        preview = `${preview}…`;
+    }
+
+    return { preview, truncated, words };
+}
 
 function renderHistory() {
     const query = historySearch.value.trim().toLowerCase();
@@ -277,11 +329,18 @@ function renderHistory() {
     }
 
     filtered.forEach(item => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "history-entry";
+
         const div = document.createElement("div");
         div.className = "history-item";
 
         const audioUrl = item.audio_url ||
             "/" + String(item.audio_path || "").replace(/\\/g, "/");
+
+        const { preview, truncated, words } = buildHistoryPreview(item.input_text);
+        const collapsedFullText = String(item.input_text || "").replace(/\s+/g, " ").trim();
+        const hasMoreContent = truncated;
 
         // Icon
         const icon = document.createElement("div");
@@ -293,7 +352,8 @@ function renderHistory() {
         details.className = "history-details";
 
         const title = document.createElement("strong");
-        title.textContent = item.input_text;
+        title.textContent = preview;
+        title.title = collapsedFullText;
 
         const info = document.createElement("small");
         const languageName = item.language || (
@@ -304,7 +364,7 @@ function renderHistory() {
             ? "Female"
             : "Male";
 
-        const extras = [];
+        const extras = [`${words} ${words === 1 ? "word" : "words"}`];
         if (item.speech_speed && item.speech_speed !== "+0%") {
             extras.push(`Speed ${item.speech_speed}`);
         }
@@ -320,6 +380,27 @@ function renderHistory() {
         details.appendChild(title);
         details.appendChild(info);
 
+        let fullTextEl = null;
+        if (hasMoreContent) {
+            const toggleBtn = document.createElement("button");
+            toggleBtn.type = "button";
+            toggleBtn.className = "history-toggle-text";
+            toggleBtn.textContent = "Show full text";
+
+            fullTextEl = document.createElement("p");
+            fullTextEl.className = "history-full-text";
+            fullTextEl.textContent = item.input_text;
+            fullTextEl.hidden = true;
+
+            toggleBtn.addEventListener("click", () => {
+                const isHidden = fullTextEl.hidden;
+                fullTextEl.hidden = !isHidden;
+                toggleBtn.textContent = isHidden ? "Hide text" : "Show full text";
+            });
+
+            details.appendChild(toggleBtn);
+        }
+
         // Play button
         const playButton = document.createElement("button");
         playButton.className = "history-play";
@@ -327,12 +408,9 @@ function renderHistory() {
         playButton.title = "Play speech";
 
         playButton.addEventListener("click", () => {
-            const snippet = item.input_text.length > 42
-                ? `${item.input_text.slice(0, 42)}…`
-                : item.input_text;
             showAudioPlayer(
                 audioUrl,
-                `Playing: ${snippet}`,
+                `Playing: ${preview}`,
                 "previous_speech.mp3",
                 true
             );
@@ -353,7 +431,12 @@ function renderHistory() {
         div.appendChild(playButton);
         div.appendChild(deleteButton);
 
-        historyList.appendChild(div);
+        wrapper.appendChild(div);
+        if (fullTextEl) {
+            wrapper.appendChild(fullTextEl);
+        }
+
+        historyList.appendChild(wrapper);
     });
 }
 
@@ -369,11 +452,29 @@ async function loadHistory() {
         allHistoryItems = Array.isArray(data) ? data : (data.history || []);
         renderHistory();
     } catch (error) {
-        const empty = document.createElement("p");
-        empty.className = "empty-history";
-        empty.textContent = error.message || "Unable to load history.";
+        const wrapper = document.createElement("div");
+        wrapper.className = "history-error-state";
+        wrapper.setAttribute("role", "alert");
+
+        const message = document.createElement("p");
+        message.className = "empty-history";
+        message.textContent = error.message || "Unable to load history.";
+
+        const retryBtn = document.createElement("button");
+        retryBtn.type = "button";
+        retryBtn.className = "retry-btn";
+        retryBtn.textContent = "Retry";
+        retryBtn.addEventListener("click", async () => {
+            retryBtn.disabled = true;
+            retryBtn.textContent = "Retrying...";
+            await loadHistory();
+        });
+
+        wrapper.appendChild(message);
+        wrapper.appendChild(retryBtn);
+
         historyList.innerHTML = "";
-        historyList.appendChild(empty);
+        historyList.appendChild(wrapper);
     }
 }
 
@@ -410,14 +511,6 @@ async function deleteHistory(id) {
         alert(error.message);
     }
 }
-
-
-// =====================================
-// REFRESH HISTORY
-// =====================================
-
-document.getElementById("refreshHistory")
-    .addEventListener("click", loadHistory);
 
 
 // =====================================

@@ -68,11 +68,28 @@ class TestTTSApp(unittest.TestCase):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Read", response.data)
-        self.assertIn(b"speedRange", response.data)
-        self.assertIn(b"pitchRange", response.data)
-        self.assertIn(b"resetSlidersBtn", response.data)
-        self.assertIn(b"historySearch", response.data)
-        self.assertIn(b"historyLanguageFilter", response.data)
+        for required_id in (
+            b'id="textInput"',
+            b'id="languageSelect"',
+            b'id="genderSelect"',
+            b'id="speedRange"',
+            b'id="speedValue"',
+            b'id="pitchRange"',
+            b'id="pitchValue"',
+            b'id="resetSlidersBtn"',
+            b'id="speedNormalLabel"',
+            b'id="pitchNormalLabel"',
+            b'id="generateBtn"',
+            b'id="statusMessage"',
+            b'id="audioResult"',
+            b'id="audioPlayer"',
+            b'id="downloadBtn"',
+            b'id="historyList"',
+            b'id="historySearch"',
+            b'id="historyLanguageFilter"',
+        ):
+            self.assertIn(required_id, response.data)
+        self.assertNotIn(b'id="refreshHistory"', response.data)
 
     def test_history_empty(self):
         response = self.client.get("/api/history")
@@ -105,9 +122,16 @@ class TestTTSApp(unittest.TestCase):
         )
 
         audio_url = gen_data["audio_url"]
-        rel_path = audio_url.lstrip("/")
-        full_path = os.path.join(self.temp_dir.name, rel_path)
+        self.assertTrue(audio_url.startswith("/audio/"))
+        filename = os.path.basename(audio_url)
+        full_path = os.path.join(self.temp_audio_dir, filename)
         self.assertTrue(os.path.isfile(full_path))
+
+        # Verify audio route serves the generated file
+        audio_resp = self.client.get(audio_url)
+        self.assertEqual(audio_resp.status_code, 200)
+        self.assertEqual(audio_resp.data, b"FAKE_MP3_DATA")
+        audio_resp.close()
 
         # Verify history
         hist_resp = self.client.get("/api/history")
@@ -119,6 +143,7 @@ class TestTTSApp(unittest.TestCase):
         self.assertEqual(record["language"], "English")
         self.assertEqual(record["speech_speed"], "+20%")
         self.assertEqual(record["pitch"], "-4Hz")
+        self.assertEqual(record["audio_url"], audio_url)
 
         # Delete record and verify audio file is removed
         del_resp = self.client.delete(f"/api/history/{record['id']}")

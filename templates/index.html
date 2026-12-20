@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>ReadAloud | Text to Speech</title>
+    <title>ReadAloud</title>
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
@@ -21,11 +21,19 @@
     <header class="header">
 
         <div class="logo">
-            <div class="logo-icon">♪</div>
+            <div class="logo-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none"
+                     stroke="currentColor" stroke-width="2.2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="4" y1="10" x2="4" y2="14"/>
+                    <line x1="8" y1="6.5" x2="8" y2="17.5"/>
+                    <line x1="12" y1="3.5" x2="12" y2="20.5"/>
+                    <line x1="16" y1="6.5" x2="16" y2="17.5"/>
+                    <line x1="20" y1="10" x2="20" y2="14"/>
+                </svg>
+            </div>
             <span>Read<span>Aloud</span></span>
         </div>
-
-        <div class="header-label">TEXT TO SPEECH</div>
 
     </header>
 
@@ -34,11 +42,11 @@
     <nav class="navigation">
 
         <button class="nav-btn active" data-page="studio">
-            <span>✦</span> Speech Studio
+            <span></span> Speech Generator
         </button>
 
         <button class="nav-btn" data-page="history">
-            <span>◷</span> History
+            <span></span> Library
         </button>
 
     </nav>
@@ -48,31 +56,23 @@
     <section id="studioPage" class="page active">
 
         <div class="welcome">
-            <span class="welcome-tag">YOUR PERSONAL AI VOICE STUDIO</span>
-
-            <h1>Give Your Words a Voice.</h1>
-
-            <p>Transform your text into natural-sounding speech.</p>
         </div>
 
 
         <div class="studio-card">
 
             <div class="card-heading">
-                <h2>Create Speech</h2>
-                <span class="ready-badge">● Ready</span>
+                <h2>Text to Speech Generator </h2>
             </div>
 
 
             <!-- TEXT INPUT -->
             <div class="form-group">
 
-                <label for="textInput">Enter Your Text</label>
-
                 <textarea
                     id="textInput"
                     maxlength="5000"
-                    placeholder="Type or paste your text here..."
+                    placeholder="Type or paste text..."
                 ></textarea>
 
                 <div class="text-counter">
@@ -100,7 +100,7 @@
 
                 <div class="form-group">
 
-                    <label for="genderSelect">Voice Gender</label>
+                    <label for="genderSelect">Gender</label>
 
                     <select id="genderSelect">
                         <option value="Male">Male</option>
@@ -116,70 +116,93 @@
             <div class="settings-section-header">
                 <span class="settings-section-label">Voice Controls</span>
                 <button type="button" id="resetSlidersBtn" class="reset-btn">
-                    ↺ Reset Sliders
+                     Reset
                 </button>
             </div>
 
-            <div class="settings-grid">
+            <div class="settings-grid voice-controls-grid">
 
-                <div class="form-group">
+                <div class="form-group slider-group" style="--normal-pos: 0.3333;">
 
                     <div class="slider-header">
-                        <label for="speedRange">Speech Speed</label>
+                        <label for="speedRange">Speed</label>
                         <span id="speedValue" class="slider-value">+0%</span>
                     </div>
 
-                    <input
-                        id="speedRange"
-                        class="range-slider"
-                        type="range"
-                        min="-50"
-                        max="100"
-                        step="5"
-                        value="0"
-                    >
+                    <div class="slider-track-wrap">
+                        <span class="slider-normal-tick" aria-hidden="true"></span>
+                        <input
+                            id="speedRange"
+                            class="range-slider"
+                            type="range"
+                            min="-50"
+                            max="100"
+                            step="5"
+                            value="0"
+                        >
+                    </div>
+
+                    <div class="slider-scale" aria-hidden="true">
+                        <span>Slower</span>
+                        <span class="slider-scale-normal" id="speedNormalLabel">Normal</span>
+                        <span>Faster</span>
+                    </div>
+
+                    <div class="speed-chips" role="group" aria-label="Quick speed presets">
+                        <button type="button" class="speed-chip" data-speed="-25" aria-pressed="false">0.75×</button>
+                        <button type="button" class="speed-chip active" data-speed="0" aria-pressed="true">1×</button>
+                        <button type="button" class="speed-chip" data-speed="25" aria-pressed="false">1.25×</button>
+                    </div>
 
                 </div>
 
 
-                <div class="form-group">
+                <div class="form-group slider-group" style="--normal-pos: 0.5;">
 
                     <div class="slider-header">
-                        <label for="pitchRange">Voice Pitch</label>
+                        <label for="pitchRange">Pitch</label>
                         <span id="pitchValue" class="slider-value">+0Hz</span>
                     </div>
 
-                    <input
-                        id="pitchRange"
-                        class="range-slider"
-                        type="range"
-                        min="-50"
-                        max="50"
-                        step="2"
-                        value="0"
-                    >
+                    <div class="slider-track-wrap">
+                        <span class="slider-normal-tick" aria-hidden="true"></span>
+                        <input
+                            id="pitchRange"
+                            class="range-slider"
+                            type="range"
+                            min="-50"
+                            max="50"
+                            step="2"
+                            value="0"
+                        >
+                    </div>
+
+                    <div class="slider-scale" aria-hidden="true">
+                        <span>Deeper</span>
+                        <span class="slider-scale-normal" id="pitchNormalLabel">Normal</span>
+                        <span>Higher</span>
+                    </div>
 
                 </div>
 
             </div>
 
 
-            <!-- SELECTED VOICE -->
+            <!--
             <div class="voice-preview" id="selectedVoice">
 
                 <div class="voice-icon">♫</div>
 
                 <div>
                     <strong id="selectedVoiceLabel">English Male Voice</strong>
-                    <small>Natural AI Voice</small>
                 </div>
 
             </div>
-
+ -->
 
             <!-- GENERATE BUTTON -->
             <button id="generateBtn" class="generate-btn">
-                ✦ Generate Speech
+                 Generate Speech
             </button>
 
             <p id="statusMessage" class="status-message"></p>
@@ -193,13 +216,6 @@
     <section id="historyPage" class="page">
 
         <div class="history-intro">
-
-            <span class="welcome-tag">YOUR PREVIOUS GENERATIONS</span>
-
-            <h1>Speech History</h1>
-
-            <p>Listen to or manage your generated speeches.</p>
-
         </div>
 
 
@@ -208,14 +224,8 @@
             <div class="history-heading">
 
                 <div>
-                    <h2>Recent Generations</h2>
-                    <p>Your saved speech records</p>
+                    <h2>Voice Records</h2>
                 </div>
-
-                <button id="refreshHistory" class="refresh-btn"
-                        title="Refresh history">
-                    ↻
-                </button>
 
             </div>
 
@@ -226,7 +236,7 @@
                     id="historySearch"
                     class="history-search"
                     type="search"
-                    placeholder="Search history text..."
+                    placeholder="Search text..."
                     aria-label="Search history text"
                 >
 
@@ -250,18 +260,16 @@
     </section>
 
 
-    <!-- SHARED AUDIO RESULT (VISIBLE ON BOTH TABS) -->
+    <!-- SHARED AUDIO RESULT -->
     <div id="audioResult" class="audio-result shared-player" hidden>
 
         <div class="audio-heading">
-            <span>♫</span>
-            <strong id="audioResultTitle">Your Generated Speech</strong>
         </div>
 
         <audio id="audioPlayer" controls></audio>
 
         <a id="downloadBtn" class="download-btn" download>
-            ↓ Download Audio
+             Download Audio
         </a>
 
     </div>
@@ -269,7 +277,7 @@
 
     <!-- FOOTER -->
     <footer>
-        Made with <span>♥</span> ReadAloud
+            All rights reserved @2026
     </footer>
 
 </div>

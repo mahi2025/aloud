@@ -5,13 +5,14 @@ import re
 import sqlite3
 import uuid
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, send_from_directory
 import edge_tts
 
 from database import DATABASE_PATH, create_database
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-AUDIO_FOLDER = os.path.join(BASE_DIR, "static", "audio")
+IS_VERCEL = bool(os.environ.get("VERCEL"))
+AUDIO_FOLDER = "/tmp/audio" if IS_VERCEL else os.path.join(BASE_DIR, "static", "audio")
 os.makedirs(AUDIO_FOLDER, exist_ok=True)
 
 MAX_TEXT_LENGTH = 5000
@@ -78,14 +79,33 @@ def normalize_pitch(value):
     return f"{number:+d}Hz"
 
 
+def build_audio_url(stored_audio_path):
+    if not stored_audio_path or not isinstance(stored_audio_path, str):
+        return ""
+    filename = os.path.basename(stored_audio_path.replace("\\", "/").strip())
+    return f"/audio/{filename}" if filename else ""
+
+
 def remove_file_safely(relative_audio_path):
     if not relative_audio_path or not isinstance(relative_audio_path, str):
         return
-    normalized = relative_audio_path.replace("\\", "/")
+    normalized = relative_audio_path.replace("\\", "/").strip()
+    if not normalized:
+        return
+    if normalized.startswith("static/audio/"):
+        normalized = normalized[len("static/audio/"):]
+    elif normalized.startswith("audio/"):
+        normalized = normalized[len("audio/"):]
     audio_root = os.path.realpath(AUDIO_FOLDER)
-    full_path = os.path.realpath(os.path.join(BASE_DIR, normalized))
+    full_path = os.path.realpath(os.path.join(audio_root, normalized))
     if os.path.commonpath([audio_root, full_path]) == audio_root and os.path.isfile(full_path):
         os.remove(full_path)
+
+
+# Serve generated audio files (supports both local static/audio and Vercel /tmp/audio)
+@app.route("/audio/<filename>")
+def serve_audio(filename):
+    return send_from_directory(AUDIO_FOLDER, filename)
 
 
 # Home page
@@ -152,7 +172,7 @@ def generate_speech():
             }), 400
 
         filename = f"{uuid.uuid4().hex}.mp3"
-        relative_audio_path = f"static/audio/{filename}"
+        relative_audio_path = f"audio/{filename}" if IS_VERCEL else f"static/audio/{filename}"
         audio_full_path = os.path.join(AUDIO_FOLDER, filename)
 
         # Generate audio
@@ -196,7 +216,7 @@ def generate_speech():
         return jsonify({
             "success": True,
             "message": "Speech generated successfully!",
-            "audio_url": f"/{relative_audio_path}",
+            "audio_url": build_audio_url(relative_audio_path),
             "history_id": history_id,
         })
 
@@ -239,7 +259,7 @@ def get_history():
                 "speech_speed": item["speech_speed"],
                 "pitch": item["pitch"],
                 "audio_path": normalized_path,
-                "audio_url": f"/{normalized_path}" if normalized_path else "",
+                "audio_url": build_audio_url(normalized_path),
                 "created_at": item["created_at"],
             })
 
