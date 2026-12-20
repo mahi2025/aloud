@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.py[cod]
+.idea/
+.env
+database/*.db
+static/audio/*.mp3

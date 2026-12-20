@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ReadAloud | Text to Speech</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <!-- HEADER -->
+    <header class="header">
+
+        <div class="logo">
+            <div class="logo-icon">♪</div>
+            <span>Read<span>Aloud</span></span>
+        </div>
+
+        <div class="header-label">TEXT TO SPEECH</div>
+
+    </header>
+
+
+    <!-- NAVIGATION -->
+    <nav class="navigation">
+
+        <button class="nav-btn active" data-page="studio">
+            <span>✦</span> Speech Studio
+        </button>
+
+        <button class="nav-btn" data-page="history">
+            <span>◷</span> History
+        </button>
+
+    </nav>
+
+
+    <!-- SPEECH STUDIO -->
+    <section id="studioPage" class="page active">
+
+        <div class="welcome">
+            <span class="welcome-tag">YOUR PERSONAL AI VOICE STUDIO</span>
+
+            <h1>Give Your Words a Voice.</h1>
+
+            <p>Transform your text into natural-sounding speech.</p>
+        </div>
+
+
+        <div class="studio-card">
+
+            <div class="card-heading">
+                <h2>Create Speech</h2>
+                <span class="ready-badge">● Ready</span>
+            </div>
+
+
+            <!-- TEXT INPUT -->
+            <div class="form-group">
+
+                <label for="textInput">Enter Your Text</label>
+
+                <textarea
+                    id="textInput"
+                    maxlength="5000"
+                    placeholder="Type or paste your text here..."
+                ></textarea>
+
+                <div class="text-counter">
+                    <span id="wordCount">0 words</span>
+                    <span id="charCount">0 / 5000</span>
+                </div>
+
+            </div>
+
+
+            <!-- LANGUAGE AND GENDER -->
+            <div class="settings-grid">
+
+                <div class="form-group">
+
+                    <label for="languageSelect">Language</label>
+
+                    <select id="languageSelect">
+                        <option value="en">English</option>
+                        <option value="am">Amharic (አማርኛ)</option>
+                    </select>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="genderSelect">Voice Gender</label>
+
+                    <select id="genderSelect">
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <!-- SPEED AND PITCH -->
+            <div class="settings-section-header">
+                <span class="settings-section-label">Voice Controls</span>
+                <button type="button" id="resetSlidersBtn" class="reset-btn">
+                    ↺ Reset Sliders
+                </button>
+            </div>
+
+            <div class="settings-grid">
+
+                <div class="form-group">
+
+                    <div class="slider-header">
+                        <label for="speedRange">Speech Speed</label>
+                        <span id="speedValue" class="slider-value">+0%</span>
+                    </div>
+
+                    <input
+                        id="speedRange"
+                        class="range-slider"
+                        type="range"
+                        min="-50"
+                        max="100"
+                        step="5"
+                        value="0"
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <div class="slider-header">
+                        <label for="pitchRange">Voice Pitch</label>
+                        <span id="pitchValue" class="slider-value">+0Hz</span>
+                    </div>
+
+                    <input
+                        id="pitchRange"
+                        class="range-slider"
+                        type="range"
+                        min="-50"
+                        max="50"
+                        step="2"
+                        value="0"
+                    >
+
+                </div>
+
+            </div>
+
+
+            <!-- SELECTED VOICE -->
+            <div class="voice-preview" id="selectedVoice">
+
+                <div class="voice-icon">♫</div>
+
+                <div>
+                    <strong id="selectedVoiceLabel">English Male Voice</strong>
+                    <small>Natural AI Voice</small>
+                </div>
+
+            </div>
+
+
+            <!-- GENERATE BUTTON -->
+            <button id="generateBtn" class="generate-btn">
+                ✦ Generate Speech
+            </button>
+
+            <p id="statusMessage" class="status-message"></p>
+
+        </div>
+
+    </section>
+
+
+    <!-- HISTORY PAGE -->
+    <section id="historyPage" class="page">
+
+        <div class="history-intro">
+
+            <span class="welcome-tag">YOUR PREVIOUS GENERATIONS</span>
+
+            <h1>Speech History</h1>
+
+            <p>Listen to or manage your generated speeches.</p>
+
+        </div>
+
+
+        <div class="history-card">
+
+            <div class="history-heading">
+
+                <div>
+                    <h2>Recent Generations</h2>
+                    <p>Your saved speech records</p>
+                </div>
+
+                <button id="refreshHistory" class="refresh-btn"
+                        title="Refresh history">
+                    ↻
+                </button>
+
+            </div>
+
+
+            <div class="history-filters">
+
+                <input
+                    id="historySearch"
+                    class="history-search"
+                    type="search"
+                    placeholder="Search history text..."
+                    aria-label="Search history text"
+                >
+
+                <select id="historyLanguageFilter" aria-label="Filter history by language">
+                    <option value="all">All Languages</option>
+                    <option value="English">English</option>
+                    <option value="Amharic">Amharic</option>
+                </select>
+
+            </div>
+
+
+            <div id="historyList" class="history-list">
+
+                <p class="empty-history">Loading history...</p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- SHARED AUDIO RESULT (VISIBLE ON BOTH TABS) -->
+    <div id="audioResult" class="audio-result shared-player" hidden>
+
+        <div class="audio-heading">
+            <span>♫</span>
+            <strong id="audioResultTitle">Your Generated Speech</strong>
+        </div>
+
+        <audio id="audioPlayer" controls></audio>
+
+        <a id="downloadBtn" class="download-btn" download>
+            ↓ Download Audio
+        </a>
+
+    </div>
+
+
+    <!-- FOOTER -->
+    <footer>
+        Made with <span>♥</span> ReadAloud
+    </footer>
+
+</div>
+
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+</body>
+</html>
